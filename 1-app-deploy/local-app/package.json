@@ -10,8 +10,13 @@
   "license": "ISC",
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.687.0",
-      "@aws-sdk/lib-dynamodb": "^3.689.0",
+    "@aws-sdk/lib-dynamodb": "^3.689.0",
+    "aws-iot-device-sdk": "^2.2.16",
+    "aws-sdk": "^2.1693.0",
     "csv-parse": "^4.16.3"
   },
-  "description": ""
+  "description": "",
+  "devDependencies": {
+    "browserify": "^17.0.1"
+  }
 }

@@ -1,71 +1,75 @@
-/*! Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
- *  SPDX-License-Identifier: MIT-0
- */
-
-
-const { DynamoDBClient} = require("@aws-sdk/client-dynamodb");
+const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
 const { DynamoDBDocument, PutCommand } = require("@aws-sdk/lib-dynamodb");
-const client = new DynamoDBClient({ region: process.env.AWS_REGION });
-const documentClient = DynamoDBDocument.from(client)
+const {
+  IoTDataPlaneClient,
+  PublishCommand
+} = require("@aws-sdk/client-iot-data-plane");
 
-const { IoTDataPlaneClient, PublishCommand } = require("@aws-sdk/client-iot-data-plane");
-
-const iotClient = new IoTDataPlaneClient({
-    region: process.env.AWS_REGION, endpoint: 'https://' + process.env.IOT_DATA_ENDPOINT
-
+const client = new DynamoDBClient({
+  region: process.env.AWS_REGION
 });
 
-/* MODULE 2 - Real-time ride wait times
+const documentClient = DynamoDBDocument.from(client);
 
-   This function listens to an SNS topic published by the Flow & Traffic Controller
-   which provides ride waiting times throughout the park. The handler stores the
-   latest message in DynamoDB and publishes the message to the IoT topic, which
-   will then publish to the front end. */
+const iotClient = new IoTDataPlaneClient({
+  region: process.env.AWS_REGION,
+  endpoint: `https://${process.env.IOT_DATA_ENDPOINT}`
+});
 
-// Commits the latest message to DynamoDB
-const saveToDDB = async function (message) {
-    try  {
+async function saveToDDB(message) {
+  console.log("Saving ride summary to DynamoDB");
 
-        console.log('Message: '+ message )
-        await documentClient.send(new PutCommand({
-            TableName: process.env.DDB_TABLE_NAME,
-            Item: {
-                partitionKey: "config",
-                sortKey: "waittimes",
-                message
-            },
-        }));
-        console.log('saveToDDB success')
-    } catch (err) {
-        console.error('saveToDDB error: ', err)
-    }
+  await documentClient.send(
+    new PutCommand({
+      TableName: process.env.DDB_TABLE_NAME,
+      Item: {
+        partitionKey: "config",
+        sortKey: "waittimes",
+        message
+      }
+    })
+  );
+
+  console.log("saveToDDB success");
 }
 
-// Publishes the message to the IoT topic
-const iotPublish = async function (topic, message) {
-    try {
+async function iotPublish(topic, message) {
+  console.log(`Publishing ride update to IoT topic: ${topic}`);
 
-        await iotClient.send(new PublishCommand({
-            topic,
-            qos: 0,
-            payload: JSON.stringify(message)
-        }));
-        console.log('iotPublish success')
-    } catch (err) {
-        console.error('iotPublish error:', err)
-    }
-};
+  await iotClient.send(
+    new PublishCommand({
+      topic,
+      qos: 0,
+      payload: Buffer.from(JSON.stringify(message))
+    })
+  );
 
-// The handler invoked by Lambda.
+  console.log("iotPublish success");
+}
+
 exports.handler = async (event) => {
-    const message = JSON.parse(event.Records[0].Sns.Message)
-    console.log('From SNS:', message)
+  if (!event.Records || event.Records.length === 0) {
+    throw new Error("No SNS records found in the event");
+  }
 
-    // Save ride time summary to DDB
-    if (message.type === 'summary') {
-        await saveToDDB(message.msg)
+  for (const record of event.Records) {
+    if (!record.Sns || typeof record.Sns.Message !== "string") {
+      throw new Error("Invalid SNS record: missing message");
     }
-    await iotPublish(process.env.IOT_TOPIC, message)
 
-    return message
-}
+    const message = JSON.parse(record.Sns.Message);
+
+    console.log("Received SNS message:", JSON.stringify(message));
+
+    if (message.type === "summary") {
+      await saveToDDB(message.msg);
+    }
+
+    await iotPublish(process.env.IOT_TOPIC, message);
+  }
+
+  return {
+    statusCode: 200,
+    body: JSON.stringify({ message: "Ride updates processed" })
+  };
+};

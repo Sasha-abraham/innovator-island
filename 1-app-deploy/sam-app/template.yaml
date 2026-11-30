@@ -1,4 +1,4 @@
-AWSTemplateFormatVersion: '2010-09-09'
+﻿AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Innovator Island - Theme park backend
   
@@ -6,6 +6,11 @@ Description: Innovator Island - Theme park backend
 Globals:
   Function:
     Timeout: 5
+  Api:
+    Cors:
+      AllowMethods: "'OPTIONS,GET,POST'"
+      AllowHeaders: "'Content-Type'"
+      AllowOrigin: "'*'"
 
 Resources:
   InitStateFunction:
@@ -14,13 +19,16 @@ Resources:
       CodeUri: getInitState/
       Handler: app.lambdaHandler
       MemorySize: 128
-      Runtime: nodejs20.x
+      Runtime: nodejs24.x
       Environment:
         Variables:
-          DDB_TABLE_NAME: !Ref DynamoDBTable     
+          
+          DDB_TABLE_NAME: !Ref DynamoDBTable
       Policies:
-      - DynamoDBCrudPolicy:
-          TableName: !Ref DynamoDBTable      
+        
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DynamoDBTable
+        
       Events:
         InitStateAPI:
           Type: Api # More info about API Event Source: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#api
@@ -28,31 +36,113 @@ Resources:
             Path: /InitState
             Method: get
 
+  
+  RfidScanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: rfidScan/
+      Handler: app.handler
+      Runtime: nodejs24.x
+      MemorySize: 128
+      Environment:
+        Variables:
+          DDB_TABLE_NAME: !Ref DynamoDBTable
+          RIDE_TABLE_NAME: innovator-island-ride-controller-DDBtable-7SW2SCE2HMSB
+          RIDE_UPDATES_TOPIC_ARN: arn:aws:sns:us-east-1:263051786658:innovator-island-ride-controller-FATcontroller-AlOS0rWKTP63
+          SESSION_EXPIRY_HOURS: "3"
+          IOT_ENDPOINT: a1hyxuf9h51ltk-ats.iot.us-east-1.amazonaws.com
+          IOT_TOPIC: theme-park/rfid/events
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DynamoDBTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource: arn:aws:dynamodb:us-east-1:263051786658:table/innovator-island-ride-controller-DDBtable-7SW2SCE2HMSB
+            - Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: arn:aws:sns:us-east-1:263051786658:innovator-island-ride-controller-FATcontroller-AlOS0rWKTP63
+            - Effect: Allow
+              Action:
+                - iot:Publish
+              Resource: !Sub "arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:topic/theme-park/rfid/events"
+      Events:
+        RfidScanAPI:
+          Type: Api
+          Properties:
+            Path: /RFID/Scan
+            Method: post
+
+
+  
+  
   S3UploaderFunction:
-    # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
-    Type: AWS::Serverless::Function 
+    Type: AWS::Serverless::Function
     Properties:
       CodeUri: getUploadURL/
       Handler: app.handler
       MemorySize: 128
-      Runtime: nodejs20.x
+      Runtime: nodejs24.x
       Environment:
         Variables:
           UploadBucket: !Ref UploadBucket
+          FinalBucket: !Ref FinalBucket
+          DDB_TABLE_NAME: !Ref DynamoDBTable
       Policies:
         - S3CrudPolicy:
             BucketName: !Ref UploadBucket
+        - S3ReadPolicy:
+            BucketName: !Ref FinalBucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DynamoDBTable
+        
+
       Events:
-        HttpPost:
+        HttpGetUpload:
           Type: Api
           Properties:
-            Path: '/Upload'
-            Method: get  
+            Path: /Upload
+            Method: get
+        HttpPostUpload:
+          Type: Api
+          Properties:
+            Path: /Upload
+            Method: post
+        HttpGetPhotos:
+          Type: Api
+          Properties:
+            Path: /Photos
+            Method: get
+
+
+  
 
   ##########################################
   # Application's DynamoDB table           #
   ##########################################
 
+  IssueReportsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: issueReports/
+      Handler: app.handler
+      Runtime: nodejs24.x
+      MemorySize: 128
+      Environment:
+        Variables:
+          DDB_TABLE_NAME: !Ref DynamoDBTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref DynamoDBTable
+      Events:
+        SubmitIssueReport:
+          Type: Api
+          Properties:
+            Path: /IssueReports
+            Method: post
   DynamoDBTable:
     Type: AWS::DynamoDB::Table
     Properties: 
@@ -230,7 +320,6 @@ Resources:
       Roles:
         authenticated: !GetAtt CognitoAuthorizedRole.Arn
         unauthenticated: !GetAtt CognitoUnAuthorizedRole.Arn
-
   #######################################################
   # Resources for Custom Role for user Lambda functions #
   #######################################################
@@ -275,7 +364,13 @@ Resources:
                 - "logs:CreateLogStream"
                 - "logs:PutLogEvents"
               Resource:
-                - "*"                
+                - "*"
+            - Effect: "Allow"
+              Action:
+                - "rekognition:DetectModerationLabels"
+              Resource:
+                - "*"
+                   
   Final3BucketPolicy:
     Type: AWS::S3::BucketPolicy
     Properties:
@@ -307,7 +402,7 @@ Resources:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
       OriginAccessControlConfig:
-        Name: !Sub "${AWS::StackName}-web-app-origin-access-control"
+        Name: !Sub "${AWS::StackName}-web-oac"
         OriginAccessControlOriginType: s3
         SigningBehavior: always
         SigningProtocol: sigv4
@@ -334,6 +429,54 @@ Resources:
         PriceClass: PriceClass_All
 
 
+  # Dedicated private storage for RFID analytics events
+  RfidAnalyticsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  RfidAnalyticsIoTRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: iot.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WriteRfidAnalyticsObjects
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                Resource: !Sub "${RfidAnalyticsBucket.Arn}/rfid-events/*"
+
+  RfidAnalyticsRule:
+    Type: AWS::IoT::TopicRule
+    Properties:
+      RuleName: InnovatorIslandRfidAnalytics
+      TopicRulePayload:
+        Sql: "SELECT * FROM 'theme-park/rfid/events'"
+        AwsIotSqlVersion: "2016-03-23"
+        RuleDisabled: false
+        Actions:
+          - S3:
+              BucketName: !Ref RfidAnalyticsBucket
+              Key: "rfid-events/${timestamp()}-${newuuid()}.json"
+              RoleArn: !GetAtt RfidAnalyticsIoTRole.Arn
+
 Outputs:
   # ServerlessRestApi is an implicit API created out of Events key under Serverless::Function
   # Find out more about other implicit resources you can reference within SAM
@@ -344,6 +487,9 @@ Outputs:
   UploadApi:
     Description: "API Gateway endpoint URL for upload function"
     Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/Upload"
+  IssueReportsApi:
+    Description: "API Gateway endpoint URL for issue reports"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/IssueReports"
   IdentityPoolId:
     Value: !Ref IdentityPool
     Export:
@@ -360,3 +506,7 @@ Outputs:
     Value: !GetAtt CloudFrontDistribution.DomainName
   CloudFrontDistributionId:
     Value: !GetAtt CloudFrontDistribution.Id
+
+
+
+

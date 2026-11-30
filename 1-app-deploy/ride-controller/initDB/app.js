@@ -16,10 +16,10 @@ exports.handler = async function (event, context) {
     await initRides()
     await sendResponse(event, context, 'SUCCESS', { 'Message': 'Resource creation successful!' })
   } else if (event.RequestType === 'Update') {
-    console.log('UPDATE!')
-    // Put your custom update logic here
-    await initRides()
-    await sendResponse(event, context, 'SUCCESS', { 'Message': 'Resource update successful!' })
+    console.log('UPDATE! Skipping ride initialization to preserve existing data.')
+    await sendResponse(event, context, 'SUCCESS', {
+      'Message': 'Resource updated successfully. Existing ride data preserved.'
+    })
   } else if (event.RequestType === 'Delete') {
     console.log('DELETE!')
     // Put your custom delete logic here

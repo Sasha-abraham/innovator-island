@@ -14,14 +14,18 @@ exports.handler = async (event) => {
     const ridesMessages = []
 
     await Promise.all(
-      rides.map( async ride => {
-        const updatedRide = updateRideState(ride)
-        await updateRide(updatedRide)
+      rides.map(async ride => {
+        if (!ride.rfidManaged) {
+          const updatedRide = updateRideState(ride)
+          await updateRide(updatedRide)
+        }
 
         ridesMessages.push({
           rideId: ride.ID,
           inService: ride.inService,
           wait: ride.wait,
+          activeVisitors: ride.activeVisitors || 0,
+          visitorsPerMinute: ride.visitorsPerMinute,
           lastUpdated: ride.lastUpdated
         })
       })

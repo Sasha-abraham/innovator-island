@@ -1,0 +1,420 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Innovator Island | Staff Portal</title>
+<style>
+:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#20283a;background:#f3f5fa}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.topbar{background:#17243b;color:white;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px}
+.brand{font-size:20px;font-weight:800;letter-spacing:1px}
+.brand small{display:block;font-size:11px;color:#b9c8df;letter-spacing:2px;margin-top:4px}
+main{max-width:1150px;margin:35px auto;padding:0 20px}
+.panel{background:white;border-radius:14px;padding:26px;box-shadow:0 5px 22px #1827440c;margin-bottom:22px}
+h1,h2,h3{margin-top:0}
+.muted{color:#758198}
+label{display:block;font-weight:650;font-size:13px;margin:15px 0 7px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #dce1ea;border-radius:8px;background:white}
+textarea{min-height:95px;resize:vertical}
+.primary{background:#2458a6;color:white;border:0;border-radius:8px;padding:12px 19px;font-weight:700}
+.secondary{background:#eaf0fa;color:#244d88;border:0;border-radius:8px;padding:10px 15px;font-weight:650}
+.danger{background:#a83b46;color:white;border:0;border-radius:8px;padding:10px 15px}
+button:disabled{opacity:.55;cursor:not-allowed}
+#loginPanel{max-width:440px;margin:65px auto}
+.hidden{display:none!important}
+.message{padding:12px;border-radius:8px;margin:14px 0;background:#fff3df;color:#79521a}
+.error{background:#ffeded;color:#9b2732}
+.success{background:#e7f7ed;color:#246b3e}
+.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:18px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:20px 0}
+.stat{background:#f3f6fb;padding:17px;border-radius:10px}
+.stat strong{display:block;font-size:25px;margin-top:6px}
+.report{border:1px solid #e5e9f0;border-radius:12px;padding:20px;margin:14px 0}
+.report-head{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}
+.ticket{font-weight:800;color:#234e8b;overflow-wrap:anywhere}
+.badge{display:inline-block;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:800;background:#eaf0fa}
+.badge.open{background:#fff0d8;color:#8b5900}
+.badge.in_progress{background:#e5efff;color:#285a9b}
+.badge.resolved{background:#e1f5e8;color:#247341}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.detail{background:#f7f8fb;border-radius:8px;padding:12px;overflow-wrap:anywhere}
+.detail strong{display:block;font-size:11px;color:#78839a;margin-bottom:6px;text-transform:uppercase}
+.report-actions{border-top:1px solid #e8ebf0;padding-top:15px;margin-top:15px}
+.actions-grid{display:grid;grid-template-columns:1fr 2fr auto;gap:10px;align-items:end}
+.small{font-size:12px}
+#statusMessage{margin-bottom:15px}
+@media(max-width:650px){.toolbar,.stats,.details,.actions-grid{grid-template-columns:1fr}.topbar{padding:17px 20px}main{margin:20px auto}.panel{padding:18px}.report-head{flex-direction:column}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">INNOVATOR ISLAND<small>STAFF MANAGEMENT PORTAL</small></div>
+  <button id="logoutButton" class="secondary hidden">Log out</button>
+</header>
+
+<main>
+<section id="loginPanel" class="panel">
+  <h1>Staff sign in</h1>
+  <p class="muted">Authorized Innovator Island staff only.</p>
+  <div id="loginMessage" class="message hidden"></div>
+  <form id="loginForm">
+    <label for="email">Email address</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="primary" style="width:100%;margin-top:20px" type="submit">Sign in</button>
+  </form>
+</section>
+
+<section id="passwordPanel" class="panel hidden" style="max-width:480px;margin:60px auto">
+  <h1>Set your new password</h1>
+  <p class="muted">Your temporary password must be replaced before entering the staff portal.</p>
+  <div id="passwordMessage" class="message hidden"></div>
+  <form id="passwordForm">
+    <label for="newPassword">New password</label>
+    <input id="newPassword" type="password" minlength="12" autocomplete="new-password" required>
+    <p class="small muted">At least 12 characters, including uppercase, lowercase, number and symbol.</p>
+    <label for="confirmPassword">Confirm new password</label>
+    <input id="confirmPassword" type="password" minlength="12" autocomplete="new-password" required>
+    <button class="primary" style="width:100%;margin-top:20px" type="submit">Set password and continue</button>
+  </form>
+</section>
+
+<section id="dashboard" class="hidden">
+  <div class="panel">
+    <h1>Staff dashboard</h1>
+    <p class="muted">Manage visitor reports and track their resolution.</p>
+    <div class="stats">
+      <div class="stat">Open<strong id="openCount">0</strong></div>
+      <div class="stat">In progress<strong id="progressCount">0</strong></div>
+      <div class="stat">Resolved<strong id="resolvedCount">0</strong></div>
+    </div>
+    <div id="statusMessage" class="message hidden"></div>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search ticket, location or category">
+      <select id="filterStatus">
+        <option value="">All statuses</option>
+        <option value="OPEN">Open</option>
+        <option value="IN_PROGRESS">In progress</option>
+        <option value="RESOLVED">Resolved</option>
+      </select>
+      <select id="filterCategory">
+        <option value="">All categories</option>
+        <option>Safety</option>
+        <option>Ride or attraction</option>
+        <option>Cleanliness</option>
+        <option>Facilities</option>
+        <option>Staff</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <button id="refreshButton" class="secondary">Refresh reports</button>
+    <span id="reportCount" class="muted small"></span>
+  </div>
+  <div id="reports"></div>
+  <div class="panel hidden" id="paginationPanel">
+    <button id="nextPage" class="secondary">Load more reports</button>
+  </div>
+</section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const API = "https://e2y6imk9j5.execute-api.us-east-1.amazonaws.com/Prod";
+  const $ = id => document.getElementById(id);
+
+  let accessToken = null;
+  let challengeSession = null;
+  let challengeUsername = null;
+  let allReports = [];
+  let nextToken = null;
+  let loading = false;
+
+  function showMessage(id, message, type = "") {
+    const element = $(id);
+    element.textContent = message;
+    element.className = "message" + (type ? " " + type : "");
+    element.classList.remove("hidden");
+  }
+
+  function hideMessage(id) {
+    $(id).classList.add("hidden");
+  }
+
+  async function api(path, options = {}) {
+    const headers = {"Content-Type":"application/json",...(options.headers || {})};
+    if (accessToken) headers.Authorization = "Bearer " + accessToken;
+
+    const response = await fetch(API + path, {...options, headers});
+    const text = await response.text();
+    let data = {};
+    try { data = text ? JSON.parse(text) : {}; } catch {}
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        accessToken = null;
+        sessionStorage.removeItem("ii_staff_token");
+        showLogin();
+      }
+      throw new Error(data.message || "Request failed (" + response.status + ")");
+    }
+    return data;
+  }
+
+  function showLogin() {
+    $("loginPanel").classList.remove("hidden");
+    $("passwordPanel").classList.add("hidden");
+    $("dashboard").classList.add("hidden");
+    $("logoutButton").classList.add("hidden");
+  }
+
+  function showDashboard() {
+    $("loginPanel").classList.add("hidden");
+    $("passwordPanel").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+    $("logoutButton").classList.remove("hidden");
+  }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    hideMessage("loginMessage");
+    const button = $("loginForm").querySelector("button");
+    button.disabled = true;
+
+    try {
+      const result = await api("/Staff/login", {
+        method:"POST",
+        body:JSON.stringify({
+          username:$("email").value.trim(),
+          password:$("password").value
+        })
+      });
+
+      if (result.challenge === "NEW_PASSWORD_REQUIRED") {
+        challengeSession = result.session;
+        challengeUsername = result.username;
+        $("loginPanel").classList.add("hidden");
+        $("passwordPanel").classList.remove("hidden");
+      } else {
+        await acceptLogin(result);
+      }
+    } catch (error) {
+      showMessage("loginMessage", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("passwordForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    hideMessage("passwordMessage");
+
+    const password = $("newPassword").value;
+    if (password !== $("confirmPassword").value) {
+      showMessage("passwordMessage", "The passwords do not match.", "error");
+      return;
+    }
+
+    const button = $("passwordForm").querySelector("button");
+    button.disabled = true;
+
+    try {
+      const result = await api("/Staff/complete-new-password", {
+        method:"POST",
+        body:JSON.stringify({
+          username:challengeUsername,
+          newPassword:password,
+          session:challengeSession
+        })
+      });
+      challengeSession = null;
+      challengeUsername = null;
+      $("passwordForm").reset();
+      await acceptLogin(result);
+    } catch (error) {
+      showMessage("passwordMessage", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  async function acceptLogin(result) {
+    if (!result.accessToken) throw new Error("No access token received.");
+    accessToken = result.accessToken;
+    sessionStorage.setItem("ii_staff_token", accessToken);
+    showDashboard();
+    await loadReports(true);
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[char]);
+  }
+
+  function date(value) {
+    if (!value) return "—";
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString();
+  }
+
+  function badge(status) {
+    const normalized = String(status || "OPEN").toUpperCase();
+    const css = normalized.toLowerCase();
+    return '<span class="badge ' + css + '">' +
+      escapeHtml(normalized.replace("_"," ")) + '</span>';
+  }
+
+  function renderReports() {
+    const query = $("search").value.trim().toLowerCase();
+    const status = $("filterStatus").value;
+    const category = $("filterCategory").value;
+
+    const filtered = allReports.filter(report => {
+      const searchable = [
+        report.ticketId, report.category, report.location,
+        report.description, report.contact
+      ].join(" ").toLowerCase();
+
+      return (!query || searchable.includes(query)) &&
+        (!status || report.status === status) &&
+        (!category || report.category === category);
+    });
+
+    $("reportCount").textContent = filtered.length + " displayed / " +
+      allReports.length + " loaded";
+
+    $("reports").innerHTML = filtered.length ? filtered.map(report => `
+      <article class="report">
+        <div class="report-head">
+          <div>
+            <div class="ticket">${escapeHtml(report.ticketId)}</div>
+            <h3 style="margin:8px 0">${escapeHtml(report.category)}</h3>
+            <span class="muted small">Submitted: ${escapeHtml(date(report.submitted))}</span>
+          </div>
+          ${badge(report.status)}
+        </div>
+        <div class="details">
+          <div class="detail"><strong>Location</strong>${escapeHtml(report.location || "Not provided")}</div>
+          <div class="detail"><strong>Visitor contact</strong>${escapeHtml(report.contact || (report.isAnonymous ? "Anonymous" : "Not provided"))}</div>
+          <div class="detail" style="grid-column:1/-1"><strong>Visitor description</strong>${escapeHtml(report.description || "Not provided")}</div>
+          <div class="detail"><strong>Last updated</strong>${escapeHtml(date(report.lastUpdated))}</div>
+          <div class="detail"><strong>Submitted anonymously</strong>${report.isAnonymous ? "Yes" : "No"}</div>
+        </div>
+        <div class="report-actions">
+          <div class="actions-grid">
+            <div>
+              <label>Status</label>
+              <select class="report-status">
+                <option value="OPEN" ${report.status==="OPEN"?"selected":""}>Open</option>
+                <option value="IN_PROGRESS" ${report.status==="IN_PROGRESS"?"selected":""}>In progress</option>
+                <option value="RESOLVED" ${report.status==="RESOLVED"?"selected":""}>Resolved</option>
+              </select>
+            </div>
+            <div>
+              <label>Private staff notes</label>
+              <input class="report-notes" maxlength="2000" value="${escapeHtml(report.staffNotes || "")}" placeholder="Add internal notes">
+            </div>
+            <button class="primary save-report" data-ticket="${escapeHtml(report.ticketId)}">Save update</button>
+          </div>
+          <p class="muted small">Staff notes are private and are not shown on the visitor status page.</p>
+        </div>
+      </article>
+    `).join("") : '<div class="panel muted">No reports match these filters.</div>';
+
+    const open = allReports.filter(r => r.status === "OPEN").length;
+    const progress = allReports.filter(r => r.status === "IN_PROGRESS").length;
+    const resolved = allReports.filter(r => r.status === "RESOLVED").length;
+    $("openCount").textContent = open;
+    $("progressCount").textContent = progress;
+    $("resolvedCount").textContent = resolved;
+    $("paginationPanel").classList.toggle("hidden", !nextToken);
+  }
+
+  async function loadReports(reset = false) {
+    if (loading) return;
+    loading = true;
+    $("refreshButton").disabled = true;
+    $("nextPage").disabled = true;
+
+    try {
+      if (reset) {
+        allReports = [];
+        nextToken = null;
+      }
+      const suffix = nextToken ? "?nextToken=" + encodeURIComponent(nextToken) : "";
+      const result = await api("/Staff/reports" + suffix, {method:"GET"});
+      allReports = allReports.concat(result.reports || []);
+      nextToken = result.nextToken || null;
+      renderReports();
+      hideMessage("statusMessage");
+    } catch (error) {
+      showMessage("statusMessage", error.message, "error");
+    } finally {
+      loading = false;
+      $("refreshButton").disabled = false;
+      $("nextPage").disabled = false;
+    }
+  }
+
+  $("reports").addEventListener("click", async event => {
+    const button = event.target.closest(".save-report");
+    if (!button) return;
+
+    const card = button.closest(".report");
+    const ticketId = button.dataset.ticket;
+    const status = card.querySelector(".report-status").value;
+    const staffNotes = card.querySelector(".report-notes").value;
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    try {
+      await api("/Staff/update-status", {
+        method:"POST",
+        body:JSON.stringify({ticketId,status,staffNotes})
+      });
+      showMessage("statusMessage", "Report " + ticketId + " updated successfully.", "success");
+      await loadReports(true);
+    } catch (error) {
+      showMessage("statusMessage", error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Save update";
+    }
+  });
+
+  $("refreshButton").addEventListener("click", () => loadReports(true));
+  $("nextPage").addEventListener("click", () => loadReports(false));
+  $("search").addEventListener("input", renderReports);
+  $("filterStatus").addEventListener("change", renderReports);
+  $("filterCategory").addEventListener("change", renderReports);
+
+  $("logoutButton").addEventListener("click", () => {
+    accessToken = null;
+    sessionStorage.removeItem("ii_staff_token");
+    allReports = [];
+    nextToken = null;
+    $("loginForm").reset();
+    showLogin();
+  });
+
+  // Restore a token for this browser tab only. The backend verifies it on every request.
+  const savedToken = sessionStorage.getItem("ii_staff_token");
+  if (savedToken) {
+    accessToken = savedToken;
+    showDashboard();
+    loadReports(true);
+  } else {
+    showLogin();
+  }
+})();
+</script>
+</body>
+</html>

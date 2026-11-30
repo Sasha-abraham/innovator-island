@@ -9,6 +9,7 @@
     "maxWait": 20,
     "minWait": 0,
     "rideName": "The 4D Sumerian Adventure",
+    "visitorsPerMinute": 12,
     "waitChangeRate": 1
   },
   {
@@ -21,6 +22,7 @@
     "maxWait": 140,
     "minWait": 20,
     "rideName": "Amazon EventBridge",
+    "visitorsPerMinute": 15,
     "waitChangeRate": 4
   },
   {
@@ -33,6 +35,7 @@
     "maxWait": 90,
     "minWait": 30,
     "rideName": "API Gateway to the Galaxy",
+    "visitorsPerMinute": 8,
     "waitChangeRate": 4
   },
   {
@@ -45,6 +48,7 @@
     "maxWait": 60,
     "minWait": 20,
     "rideName": "Serverless Application Repository Carousel",
+    "visitorsPerMinute": 10,
     "waitChangeRate": 3
   },
   {
@@ -57,6 +61,7 @@
     "maxWait": 20,
     "minWait": 5,
     "rideName": "SQS Mountain",
+    "visitorsPerMinute": 12,
     "waitChangeRate": 1
   },
   {
@@ -69,6 +74,7 @@
     "maxWait": 180,
     "minWait": 75,
     "rideName": "Fargate the Flying Elephant Ride",
+    "visitorsPerMinute": 6,
     "waitChangeRate": 5
   },
   {
@@ -81,6 +87,7 @@
     "maxWait": 80,
     "minWait": 10,
     "rideName": "It's a SFN World",
+    "visitorsPerMinute": 10,
     "waitChangeRate": 3
   },
   {
@@ -93,6 +100,7 @@
     "maxWait": 200,
     "minWait": 30,
     "rideName": "Kinesis Stream Water Park",
+    "visitorsPerMinute": 8,
     "waitChangeRate": 4
   },
   {
@@ -105,6 +113,7 @@
     "maxWait": 120,
     "minWait": 20,
     "rideName": "CloudWatch Log Ride",
+    "visitorsPerMinute": 6,
     "waitChangeRate": 2
   },
   {
@@ -117,6 +126,7 @@
     "maxWait": 60,
     "minWait": 10,
     "rideName": "Character Dining with SAM",
+    "visitorsPerMinute": 5,
     "waitChangeRate": 5
   },
   {
@@ -125,11 +135,11 @@
     "inService": true,
     "targetWait": 5,
     "wait": 44,
-
     "lastUpdated": 0,
     "maxWait": 65,
     "minWait": 5,
     "rideName": "Lambda Lake",
+    "visitorsPerMinute": 10,
     "waitChangeRate": 2
   },
   {
@@ -142,6 +152,7 @@
     "maxWait": 30,
     "minWait": 5,
     "rideName": "SNS Submarine Tour",
+    "visitorsPerMinute": 8,
     "waitChangeRate": 1
   },
   {
@@ -154,6 +165,7 @@
     "maxWait": 45,
     "minWait": 15,
     "rideName": "Amazon Alexa's Petting Zoo",
+    "visitorsPerMinute": 6,
     "waitChangeRate": 2
   },
   {
@@ -166,6 +178,7 @@
     "maxWait": 90,
     "minWait": 25,
     "rideName": "Serverless Pioneers of Wild Wild US-West-1",
+    "visitorsPerMinute": 8,
     "waitChangeRate": 6
   },
   {
@@ -178,6 +191,7 @@
     "maxWait": 60,
     "minWait": 30,
     "rideName": "MAD Fortune Teller",
+    "visitorsPerMinute": 5,
     "waitChangeRate": 1
   },
   {
@@ -190,6 +204,7 @@
     "maxWait": 100,
     "minWait": 20,
     "rideName": "DynamoDB Dynamite Show",
+    "visitorsPerMinute": 10,
     "waitChangeRate": 10
   }
 ]

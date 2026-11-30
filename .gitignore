@@ -137,3 +137,51 @@ lesson.zip
 
 #IntelliJ IDEA
 .idea
+# Innovator Island: generated files and local backups
+**/node_modules/
+**/__pycache__/
+*.py[cod]
+
+# Backup and historical snapshots
+*.bak
+*.backup
+*.before-*
+**/*-before-*.html
+**/*-before-*.js
+**/*-before-*.yaml
+
+# Generated deployment and test output
+/cf-config.json
+/cf-etag.txt
+**/response.json
+**/ddb-values.json
+performance-tests/results*.json
+
+# Temporary generated file
+=====*
+
+# Additional Innovator Island protections
+
+# AWS credentials and local configuration
+.aws/
+**/.aws/
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Generated SAM build output
+**/.aws-sam/
+**/sam-build/
+
+# Local deployment backup
+/1-app-deploy/sam-app/template.yaml.pre-cors
+
+# Local Python environments
+.venv/
+venv/
+
+# Editor and operating-system temporary files
+.vscode/

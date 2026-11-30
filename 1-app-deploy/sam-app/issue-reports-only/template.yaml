@@ -1,0 +1,142 @@
+﻿AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Innovator Island Issue Reports API and Staff Portal
+
+Globals:
+  Api:
+    Cors:
+      AllowMethods: "'GET,POST,OPTIONS'"
+      AllowHeaders: "'Content-Type,Authorization'"
+      AllowOrigin: "'*'"
+    MethodSettings:
+      - ResourcePath: "/*"
+        HttpMethod: "*"
+        ThrottlingRateLimit: 2
+        ThrottlingBurstLimit: 5
+
+Parameters:
+  ExistingDynamoDBTableName:
+    Type: String
+    Default: innovator-island-theme-park-demo-DynamoDBTable-1H9ZG1ST3BHRY
+
+Resources:
+  StaffUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: InnovatorIslandStaff
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      UsernameConfiguration:
+        CaseSensitive: false
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 3
+      MfaConfiguration: OPTIONAL
+      EnabledMfas:
+        - SOFTWARE_TOKEN_MFA
+
+  StaffUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: InnovatorIslandStaffWeb
+      UserPoolId: !Ref StaffUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  StaffGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: STAFF
+      Description: Authorized Innovator Island staff
+      UserPoolId: !Ref StaffUserPool
+      Precedence: 1
+
+  IssueReportsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../issueReports/
+      Handler: app.handler
+      Runtime: nodejs24.x
+      MemorySize: 128
+      Timeout: 15
+      Environment:
+        Variables:
+          DDB_TABLE_NAME: !Ref ExistingDynamoDBTableName
+          STAFF_USER_POOL_ID: !Ref StaffUserPool
+          STAFF_CLIENT_ID: !Ref StaffUserPoolClient
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ExistingDynamoDBTableName
+      Events:
+        SubmitIssueReport:
+          Type: Api
+          Properties:
+            Path: /IssueReports
+            Method: post
+
+        LookupIssueReportStatus:
+          Type: Api
+          Properties:
+            Path: /IssueReports/status
+            Method: post
+
+        StaffLogin:
+          Type: Api
+          Properties:
+            Path: /Staff/login
+            Method: post
+
+        StaffCompleteNewPassword:
+          Type: Api
+          Properties:
+            Path: /Staff/complete-new-password
+            Method: post
+
+        StaffListReports:
+          Type: Api
+          Properties:
+            Path: /Staff/reports
+            Method: get
+
+        StaffUpdateReport:
+          Type: Api
+          Properties:
+            Path: /Staff/update-status
+            Method: post
+
+Outputs:
+  IssueReportsApi:
+    Description: Standalone Issue Reports API endpoint
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/IssueReports"
+
+  StaffUserPoolId:
+    Description: Dedicated Innovator Island staff Cognito User Pool
+    Value: !Ref StaffUserPool
+
+  StaffUserPoolClientId:
+    Description: Staff web application Cognito client ID
+    Value: !Ref StaffUserPoolClient
+
+  StaffLoginEndpoint:
+    Description: Staff login API endpoint
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/Staff/login"

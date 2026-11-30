@@ -1,46 +1,62 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: module3-controller
+Description: Innovator Island real-time ride wait-time bridge
+
 Parameters:
   DynamoDBTableName:
     Type: String
-    Description: Main Theme Park app table
+    Description: Existing main theme park DynamoDB table
+
   IOTendpoint:
     Type: String
-    Description: Theme Park IoT endpoint
+    Description: AWS IoT Core data endpoint hostname
 
-# More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
-Globals:
-  Function:
-    Timeout: 3
+  SnsTopicArn:
+    Type: String
+    Description: Existing ride controller SNS topic ARN
+
+  IOTTopicName:
+    Type: String
+    Default: theme-park-realtime
+    Description: IoT topic used for live ride updates
 
 Resources:
   ControllerFunction:
-    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Type: AWS::Serverless::Function
     Properties:
-      CodeUri: controller/
+      CodeUri: .
       Handler: app.handler
-      MemorySize: 128
-      Runtime: nodejs20.x
+      Runtime: nodejs22.x
       Architectures:
-        - arm64
+        - x86_64
+      MemorySize: 128
+      Timeout: 10
       Environment:
         Variables:
           DDB_TABLE_NAME: !Ref DynamoDBTableName
           IOT_DATA_ENDPOINT: !Ref IOTendpoint
-          IOT_TOPIC: 'theme-park-rides'
+          IOT_TOPIC: !Ref IOTTopicName
       Policies:
-      - Statement:
-          - Effect: Allow
-            Resource: '*'
-            Action:
-              - iot:*
-      - DynamoDBCrudPolicy:
-          TableName: !Ref DynamoDBTableName      
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !Sub
+                - arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TableName}
+                - TableName: !Ref DynamoDBTableName
+            - Effect: Allow
+              Action:
+                - iot:Publish
+              Resource: !Sub
+                - arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:topic/${TopicName}
+                - TopicName: !Ref IOTTopicName
+      Events:
+        RideControllerUpdates:
+          Type: SNS
+          Properties:
+            Topic: !Ref SnsTopicArn
 
 Outputs:
   ControllerFunctionArn:
-    Export:
-      Name: ControllerFunctionARN
-    Value:
-      Fn::GetAtt: ControllerFunction.Arn
+    Description: ARN of the real-time bridge Lambda
+    Value: !GetAtt ControllerFunction.Arn
